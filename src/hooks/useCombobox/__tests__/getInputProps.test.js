@@ -844,7 +844,7 @@ describe('getInputProps', () => {
           expect(input).toHaveAttribute('aria-activedescendant', '')
         })
 
-        test('will continue from 0 to last item', async () => {
+        test('will stop on 0 and not move to last item', async () => {
           const {user} = renderCombobox({
             isOpen: true,
             initialHighlightedIndex: 0,
@@ -854,7 +854,7 @@ describe('getInputProps', () => {
 
           expect(getInput()).toHaveAttribute(
             'aria-activedescendant',
-            defaultIds.getItemId(items.length - 1),
+            defaultIds.getItemId(0),
           )
         })
 
@@ -1125,7 +1125,7 @@ describe('getInputProps', () => {
           )
         })
 
-        test('will continue from last item to 0', async () => {
+        test('will stop on last item and not move to 0', async () => {
           const {user} = renderCombobox({
             isOpen: true,
             initialHighlightedIndex: items.length - 1,
@@ -1135,7 +1135,7 @@ describe('getInputProps', () => {
 
           expect(getInput()).toHaveAttribute(
             'aria-activedescendant',
-            defaultIds.getItemId(0),
+            defaultIds.getItemId(items.length - 1),
           )
         })
 
@@ -1277,7 +1277,7 @@ describe('getInputProps', () => {
           expect(input).toHaveFocus()
         })
 
-        test('with closed menu has item removed and focused kept on input', async () => {
+        test('with closed menu keeps the selected item and focused kept on input', async () => {
           const {user} = renderCombobox({
             initialHighlightedIndex: 2,
             initialSelectedItem: items[0],
@@ -1287,11 +1287,11 @@ describe('getInputProps', () => {
           await keyDownOnInput(user, '{Escape}')
 
           expect(getItems()).toHaveLength(0)
-          expect(input).toHaveValue('')
+          expect(input).toHaveValue(items[0])
           expect(input).toHaveFocus()
         })
 
-        test('prevents the rerender when menu is closed, no selectedItem and no inputValue', async () => {
+        test('prevents the rerender when menu is closed', async () => {
           const {user, renderSpy, rerender} = renderCombobox({
             isOpen: false,
             inputValue: '',
@@ -1314,10 +1314,10 @@ describe('getInputProps', () => {
           renderSpy.mockClear() // reset rerender and initial render
           await keyDownOnInput(user, '{Escape}')
 
-          expect(renderSpy).toHaveBeenCalledTimes(1) // re-render on key
+          expect(renderSpy).toHaveBeenCalledTimes(0) // no re-render
         })
 
-        test('stops propagation when it closes the menu or clears the input', () => {
+        test('stops propagation only when it closes the menu', () => {
           renderCombobox({
             initialIsOpen: true,
             initialSelectedItem: items[0],
@@ -1331,9 +1331,7 @@ describe('getInputProps', () => {
 
           for (let index = 0; index < keyDownEvents.length; index++) {
             fireEvent(input, keyDownEvents[index])
-            expect(keyDownEvents[index].defaultPrevented).toBe(
-              index !== keyDownEvents.length - 1,
-            )
+            expect(keyDownEvents[index].defaultPrevented).toBe(index === 0)
           }
         })
       })
@@ -1651,7 +1649,7 @@ describe('getInputProps', () => {
 
           expect(getInput()).toHaveAttribute(
             'aria-activedescendant',
-            defaultIds.getItemId(items.length - 1),
+            defaultIds.getItemId(0),
           )
         })
 
@@ -1725,7 +1723,7 @@ describe('getInputProps', () => {
 
           expect(getInput()).toHaveAttribute(
             'aria-activedescendant',
-            defaultIds.getItemId(0),
+            defaultIds.getItemId(items.length - 1),
           )
         })
 

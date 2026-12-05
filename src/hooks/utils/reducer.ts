@@ -1,9 +1,9 @@
-import {
-  getDefaultValue,
-  dropdownDefaultStateValues,
-  getDefaultHighlightedIndex,
-  getHighlightedIndexOnOpen,
-} from '.'
+import {getHighlightedIndex, getNonDisabledIndex} from '../../utils'
+import {getDefaultValue} from './getDefaultValue'
+import {dropdownDefaultStateValues} from './dropdownDefaultStateValues'
+import {getDefaultHighlightedIndex} from './getDefaultHighlightedIndex'
+import {getHighlightedIndexOnOpen} from './getHighlightedIndexOnOpen'
+import {getChangesOnSelection} from './getChangesOnSelection'
 
 type CommonState<Item> = {
   highlightedIndex: number
@@ -94,6 +94,7 @@ export default function downshiftCommonReducer<Item>(
     case stateChangeTypes.FunctionCloseMenu:
       changes = {
         isOpen: false,
+        highlightedIndex: -1,
       }
 
       break
@@ -146,5 +147,138 @@ export default function downshiftCommonReducer<Item>(
   return {
     ...state,
     ...changes,
+  }
+}
+
+export type DropdownNavigationKey =
+  'ArrowDown' | 'ArrowUp' | 'Home' | 'End' | 'PageUp' | 'PageDown' | 'Escape'
+
+/**
+ * Computes the state changes for the keyboard navigation keys. Shared by all
+ * dropdown hooks (useSelect, useCombobox) so the same key performs the same
+ * state transition everywhere. Highlight movement clamps at the edges of the
+ * item list, it never wraps around to the other end.
+ *
+ * @param state The current dropdown state.
+ * @param props The dropdown props.
+ * @param key The navigation key pressed.
+ * @param altKey Whether Alt was pressed along with the key.
+ * @param setInputValueOnSelection Whether selection also sets the inputValue.
+ * @returns The changes to apply to the dropdown state.
+ */
+export function getDropdownNavigationChanges<Item>(
+  state: CommonState<Item>,
+  props: CommonProps<Item> & {
+    itemToString: (item: Item | null) => string
+    defaultIsOpen?: boolean
+  },
+  key: DropdownNavigationKey,
+  altKey: boolean,
+  setInputValueOnSelection: boolean,
+): Partial<CommonState<Item>> {
+  switch (key) {
+    case 'ArrowDown':
+      return state.isOpen
+        ? {
+            highlightedIndex: getHighlightedIndex(
+              state.highlightedIndex,
+              1,
+              props.items,
+              props.isItemDisabled,
+            ),
+          }
+        : {
+            highlightedIndex:
+              altKey && state.selectedItem == null
+                ? -1
+                : getHighlightedIndexOnOpen(
+                    props.items,
+                    props.initialHighlightedIndex,
+                    props.defaultHighlightedIndex,
+                    props.isItemDisabled,
+                    props.itemToKey,
+                    state.selectedItem,
+                    state.highlightedIndex,
+                    1,
+                  ),
+            isOpen: true,
+          }
+    case 'ArrowUp':
+      if (state.isOpen) {
+        return altKey
+          ? getChangesOnSelection(
+              props.items,
+              props.itemToString,
+              props.defaultIsOpen,
+              props.defaultHighlightedIndex,
+              state.highlightedIndex,
+              setInputValueOnSelection,
+            )
+          : {
+              highlightedIndex: getHighlightedIndex(
+                state.highlightedIndex,
+                -1,
+                props.items,
+                props.isItemDisabled,
+              ),
+            }
+      }
+
+      return {
+        highlightedIndex: getHighlightedIndexOnOpen(
+          props.items,
+          props.initialHighlightedIndex,
+          props.defaultHighlightedIndex,
+          props.isItemDisabled,
+          props.itemToKey,
+          state.selectedItem,
+          state.highlightedIndex,
+          -1,
+        ),
+        isOpen: true,
+      }
+    case 'Home':
+      return {
+        highlightedIndex: getNonDisabledIndex(
+          0,
+          false,
+          props.items,
+          props.isItemDisabled,
+        ),
+      }
+    case 'End':
+      return {
+        highlightedIndex: getNonDisabledIndex(
+          props.items.length - 1,
+          true,
+          props.items,
+          props.isItemDisabled,
+        ),
+      }
+    case 'PageUp':
+      return {
+        highlightedIndex: getHighlightedIndex(
+          state.highlightedIndex,
+          -10,
+          props.items,
+          props.isItemDisabled,
+        ),
+      }
+    case 'PageDown':
+      return {
+        highlightedIndex: getHighlightedIndex(
+          state.highlightedIndex,
+          10,
+          props.items,
+          props.isItemDisabled,
+        ),
+      }
+    case 'Escape':
+      return {
+        isOpen: false,
+        highlightedIndex: -1,
+      }
+    default:
+      return {}
   }
 }

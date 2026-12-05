@@ -1046,9 +1046,9 @@ described below.
 #### Input
 
 - `ArrowDown`: Moves `highlightedIndex` one position down. When reaching the
-  last option, `ArrowDown` will move `highlightedIndex` to first position.
+  last option, `ArrowDown` will keep `highlightedIndex` on the last position.
 - `ArrowUp`: Moves `highlightedIndex` one position up. When reaching the first
-  option, `ArrowUp` will move `highlightedIndex` to last position.
+  option, `ArrowUp` will keep `highlightedIndex` on the first position.
 - `Alt+ArrowDown`: If the menu is closed, it will open it, without highlighting
   any item.
 - `Alt+ArrowUp`: If the menu is open, it will close it and will select the item
@@ -1063,9 +1063,9 @@ described below.
   positions after the current selection.
 - `Enter`: If there is a highlighted option, it will select it and close the
   menu.
-- `Escape`: It will close the menu if open. If the menu is closed, it will clear
-  selection: the value in the `input` will become an empty string and the item
-  stored as `selectedItem` will become `null`.
+- `Escape`: It will close the menu if open. If the menu is already closed, it
+  will do nothing: the value in the `input` and the item stored as
+  `selectedItem` are left unchanged.
 - `Click`: If the menu is closed, it will open it. If the menu is open, it will
   close it.
 - `Blur(Tab, Shift+Tab)`: It will close the menu and select the highlighted

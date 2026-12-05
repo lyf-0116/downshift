@@ -717,23 +717,12 @@ describe('props', () => {
         },
         {
           step: keyDownOnInput,
-          args: '{Escape}',
-          state: {
-            isOpen: false,
-            highlightedIndex: -1,
-            inputValue: '',
-            selectedItem: null,
-          },
-          type: stateChangeTypes.InputKeyDownEscape,
-        },
-        {
-          step: keyDownOnInput,
           args: '{ArrowDown}',
           state: {
             isOpen: true,
             highlightedIndex: 0,
-            inputValue: '',
-            selectedItem: null,
+            inputValue: items[0],
+            selectedItem: items[0],
           },
           type: stateChangeTypes.InputKeyDownArrowDown,
         },
@@ -742,9 +731,9 @@ describe('props', () => {
           args: '{ArrowUp}',
           state: {
             isOpen: true,
-            highlightedIndex: items.length - 1,
-            inputValue: '',
-            selectedItem: null,
+            highlightedIndex: 0,
+            inputValue: items[0],
+            selectedItem: items[0],
           },
           type: stateChangeTypes.InputKeyDownArrowUp,
         },
@@ -754,8 +743,8 @@ describe('props', () => {
           state: {
             isOpen: true,
             highlightedIndex: 0,
-            inputValue: '',
-            selectedItem: null,
+            inputValue: items[0],
+            selectedItem: items[0],
           },
           type: stateChangeTypes.InputKeyDownHome,
         },
@@ -765,8 +754,8 @@ describe('props', () => {
           state: {
             isOpen: true,
             highlightedIndex: items.length - 1,
-            inputValue: '',
-            selectedItem: null,
+            inputValue: items[0],
+            selectedItem: items[0],
           },
           type: stateChangeTypes.InputKeyDownEnd,
         },
@@ -776,8 +765,8 @@ describe('props', () => {
           state: {
             isOpen: true,
             highlightedIndex: 3,
-            inputValue: '',
-            selectedItem: null,
+            inputValue: items[0],
+            selectedItem: items[0],
           },
           type: stateChangeTypes.ItemMouseMove,
         },
@@ -787,8 +776,8 @@ describe('props', () => {
           state: {
             isOpen: true,
             highlightedIndex: 13,
-            inputValue: '',
-            selectedItem: null,
+            inputValue: items[0],
+            selectedItem: items[0],
           },
           type: stateChangeTypes.InputKeyDownPageDown,
         },
@@ -798,8 +787,8 @@ describe('props', () => {
           state: {
             isOpen: true,
             highlightedIndex: 3,
-            inputValue: '',
-            selectedItem: null,
+            inputValue: items[0],
+            selectedItem: items[0],
           },
           type: stateChangeTypes.InputKeyDownPageUp,
         },
@@ -1371,32 +1360,21 @@ describe('props', () => {
         }),
       )
 
-      await keyDownOnInput(user, '{Escape}')
+      await keyDownOnInput(user, '{ArrowUp}')
 
       expect(onStateChange).toHaveBeenCalledTimes(9)
       expect(onStateChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          selectedItem: null,
-          inputValue: '',
-          type: stateChangeTypes.InputKeyDownEscape,
-        }),
-      )
-
-      await keyDownOnInput(user, '{ArrowUp}')
-
-      expect(onStateChange).toHaveBeenCalledTimes(10)
-      expect(onStateChange).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          highlightedIndex: 25,
+          highlightedIndex: 0,
           isOpen: true,
           type: stateChangeTypes.InputKeyDownArrowUp,
         }),
       )
 
-      await mouseMoveItemAtIndex(user, 25)
-      await mouseLeaveItemAtIndex(user, 25)
+      await mouseMoveItemAtIndex(user, 0)
+      await mouseLeaveItemAtIndex(user, 0)
 
-      expect(onStateChange).toHaveBeenCalledTimes(11)
+      expect(onStateChange).toHaveBeenCalledTimes(10)
       expect(onStateChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
           highlightedIndex: -1,
@@ -1406,7 +1384,7 @@ describe('props', () => {
 
       await tab(user)
 
-      expect(onStateChange).toHaveBeenCalledTimes(12)
+      expect(onStateChange).toHaveBeenCalledTimes(11)
       expect(onStateChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
           isOpen: false,
@@ -1416,7 +1394,7 @@ describe('props', () => {
 
       await clickOnInput(user)
 
-      expect(onStateChange).toHaveBeenCalledTimes(13)
+      expect(onStateChange).toHaveBeenCalledTimes(12)
       expect(onStateChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
           isOpen: true,
@@ -1426,7 +1404,7 @@ describe('props', () => {
 
       await clickOnInput(user)
 
-      expect(onStateChange).toHaveBeenCalledTimes(14)
+      expect(onStateChange).toHaveBeenCalledTimes(13)
       expect(onStateChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
           isOpen: false,

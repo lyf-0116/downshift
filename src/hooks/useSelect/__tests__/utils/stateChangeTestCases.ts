@@ -79,6 +79,17 @@ export const stateChangeTestCases = [
   },
   {
     step: keyDownOnToggleButton,
+    arg: '{ArrowDown}',
+    state: {
+      isOpen: true,
+      highlightedIndex: 0,
+      inputValue: '',
+      selectedItem: items[0],
+    },
+    type: stateChangeTypes.ToggleButtonKeyDownArrowDown,
+  },
+  {
+    step: keyDownOnToggleButton,
     arg: '{End}',
     state: {
       isOpen: true,

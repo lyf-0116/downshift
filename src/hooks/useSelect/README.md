@@ -868,9 +868,7 @@ described below.
 - `Enter`: If the menu is closed, opens the menu. If the menu is opened and
   there is an item highlighted, it will select that item.
 - `Space`: If the menu is closed, opens the menu. If the menu is opened and
-  there is an item highlighted, it will select that item. If the user has typed
-  character keys before pressing `Space`, the space character will concatenate
-  to the search query. This allows search for options such as `Republic of ..`.
+  there is an item highlighted, it will select that item.
 - `CharacterKey`: Opens the menu if closed and highlights the first option that
   starts with that key. For instance, typing `C` will select the option that
   starts with `C`. Pressing `C` again will move the highlight to the next item
@@ -889,10 +887,8 @@ described below.
   any item.
 - `Alt+ArrowUp`: If the menu is open, it will close it and will select the item
   that was highlighted.
-- `End`: If the menu is closed, it will open it. It will also highlight the last
-  item in the list.
-- `Home`: If the menu is closed, it will open it. It will also highlight the
-  first item in the list.
+- `End`: If the menu is open, it will highlight the last item in the list.
+- `Home`: If the menu is open, it will highlight the first item in the list.
 - `PageUp`: If the menu is open, it will move the highlight the item 10
   positions before the current selection.
 - `PageDown`: If the menu is open, it will move the highlight the item 10

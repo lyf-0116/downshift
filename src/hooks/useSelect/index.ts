@@ -21,6 +21,7 @@ import {
   useGetterPropsCalledChecker,
   dropdownDefaultProps,
   useScrollIntoView,
+  createDropdownKeyDownHandlers,
 } from '../utils'
 import {GetPropsCommonOptions} from '../../downshift.types'
 import {isReactNative, isReactNativeWeb} from '../../is.macro'
@@ -172,91 +173,29 @@ function useSelect<Item>(
 
   // Event handler functions.
   const toggleButtonKeyDownHandlers = useMemo(
-    () => ({
-      ArrowDown(event: KeyboardEvent) {
-        event.preventDefault()
-
-        dispatch({
-          type: stateChangeTypes.ToggleButtonKeyDownArrowDown,
-          altKey: event.altKey,
-        })
-      },
-      ArrowUp(event: KeyboardEvent) {
-        event.preventDefault()
-
-        dispatch({
-          type: stateChangeTypes.ToggleButtonKeyDownArrowUp,
-          altKey: event.altKey,
-        })
-      },
-      Home(event: KeyboardEvent) {
-        event.preventDefault()
-
-        dispatch({
-          type: stateChangeTypes.ToggleButtonKeyDownHome,
-        })
-      },
-      End(event: KeyboardEvent) {
-        event.preventDefault()
-
-        dispatch({
-          type: stateChangeTypes.ToggleButtonKeyDownEnd,
-        })
-      },
-      Escape() {
-        if (stateRef.current.isOpen) {
-          dispatch({
-            type: stateChangeTypes.ToggleButtonKeyDownEscape,
-          })
-        }
-      },
-      Enter(event: KeyboardEvent) {
-        event.preventDefault()
-
-        dispatch({
-          type: stateRef.current.isOpen
-            ? stateChangeTypes.ToggleButtonKeyDownEnter
-            : stateChangeTypes.ToggleButtonClick,
-        })
-      },
-      PageUp(event: KeyboardEvent) {
-        if (stateRef.current.isOpen) {
-          event.preventDefault()
-
-          dispatch({
-            type: stateChangeTypes.ToggleButtonKeyDownPageUp,
-          })
-        }
-      },
-      PageDown(event: KeyboardEvent) {
-        if (stateRef.current.isOpen) {
-          event.preventDefault()
-
-          dispatch({
-            type: stateChangeTypes.ToggleButtonKeyDownPageDown,
-          })
-        }
-      },
-      ' '(event: KeyboardEvent) {
-        event.preventDefault()
-
-        const currentState = stateRef.current
-
-        if (!currentState.isOpen) {
-          dispatch({type: stateChangeTypes.ToggleButtonClick})
-          return
-        }
-
-        if (currentState.inputValue) {
-          dispatch({
-            type: stateChangeTypes.ToggleButtonKeyDownCharacter,
-            key: ' ',
-          })
-        } else {
-          dispatch({type: stateChangeTypes.ToggleButtonKeyDownSpaceButton})
-        }
-      },
-    }),
+    () =>
+      createDropdownKeyDownHandlers({
+        dispatch: dispatch as (action: {
+          type: string
+          altKey?: boolean
+        }) => void,
+        stateRef,
+        changeTypes: {
+          arrowDown: stateChangeTypes.ToggleButtonKeyDownArrowDown,
+          arrowUp: stateChangeTypes.ToggleButtonKeyDownArrowUp,
+          home: stateChangeTypes.ToggleButtonKeyDownHome,
+          end: stateChangeTypes.ToggleButtonKeyDownEnd,
+          escape: stateChangeTypes.ToggleButtonKeyDownEscape,
+          enter: stateChangeTypes.ToggleButtonKeyDownEnter,
+          pageUp: stateChangeTypes.ToggleButtonKeyDownPageUp,
+          pageDown: stateChangeTypes.ToggleButtonKeyDownPageDown,
+        },
+        closedEnterChangeType: stateChangeTypes.ToggleButtonClick,
+        spaceChangeTypes: {
+          closed: stateChangeTypes.ToggleButtonClick,
+          open: stateChangeTypes.ToggleButtonKeyDownSpaceButton,
+        },
+      }),
     [dispatch, stateRef],
   )
 
@@ -345,10 +284,11 @@ function useSelect<Item>(
       }
       const toggleButtonHandleKeyDown = (event: KeyboardEvent) => {
         const key = normalizeArrowKey(event)
-        if (key && key in toggleButtonKeyDownHandlers) {
-          toggleButtonKeyDownHandlers[
-            key as keyof typeof toggleButtonKeyDownHandlers
-          ](event)
+        const keyDownHandler = key
+          ? toggleButtonKeyDownHandlers[key]
+          : undefined
+        if (keyDownHandler) {
+          keyDownHandler(event)
         } else if (/^\S{1}$/.test(key)) {
           dispatch({
             type: stateChangeTypes.ToggleButtonKeyDownCharacter,

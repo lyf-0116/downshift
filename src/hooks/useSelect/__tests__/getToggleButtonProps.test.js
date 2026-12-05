@@ -712,29 +712,26 @@ describe('getToggleButtonProps', () => {
           expect(getItems()).toHaveLength(items.length)
         })
 
-        test('should account space character as search query', async () => {
-          const itemToSelectIndex = 3
+        test('should select the highlighted item on space, not use it as search query', async () => {
           const itemsWithSpaces = ['1 2 3', '4 3 2', '2 1 3', '1 2 4']
-          const itemToSelect = itemsWithSpaces[itemToSelectIndex]
-          const expectedItemId = defaultIds.getItemId(itemToSelectIndex)
           const {user} = renderSelect({items: itemsWithSpaces})
 
           const toggleButton = getToggleButton()
 
-          // should highlight "1 2 3" until we pass the last character, "4".
-          for (let index = 0; index < itemToSelect.length; index++) {
-            // eslint-disable-next-line no-await-in-loop
-            await keyDownOnToggleButton(user, itemToSelect[index])
-
-            act(() => jest.advanceTimersByTime(200))
-          }
+          // highlights "1 2 3" and opens the menu.
+          await keyDownOnToggleButton(user, '1')
+          act(() => jest.advanceTimersByTime(200))
 
           expect(toggleButton).toHaveAttribute(
             'aria-activedescendant',
-            expectedItemId,
+            defaultIds.getItemId(0),
           )
-          expect(getItems()).toHaveLength(itemsWithSpaces.length)
-          expect(toggleButton).toHaveTextContent('Elements')
+
+          // space selects the highlighted item and closes the menu.
+          await keyDownOnToggleButton(user, ' ')
+
+          expect(getItems()).toHaveLength(0)
+          expect(toggleButton).toHaveTextContent('1 2 3')
         })
 
         /* Here we just want to make sure the keys cleanup works. */
@@ -1432,15 +1429,13 @@ describe('getToggleButtonProps', () => {
       })
 
       describe('end', () => {
-        test('opens the menu and highlights the last option', async () => {
+        test('does not open the menu or highlight any option when closed', async () => {
           const {user} = renderSelect()
 
           await keyDownOnToggleButton(user, '{End}')
 
-          expect(getToggleButton()).toHaveAttribute(
-            'aria-activedescendant',
-            defaultIds.getItemId(items.length - 1),
-          )
+          expect(getToggleButton()).toHaveAttribute('aria-activedescendant', '')
+          expect(getItems()).toHaveLength(0)
         })
 
         test('highlights the last option', async () => {
@@ -1457,14 +1452,24 @@ describe('getToggleButtonProps', () => {
           )
         })
 
-        test('prevents the default event behavior', () => {
-          renderSelect()
+        test('prevents the default event behavior only with the menu open', () => {
+          renderSelect({isOpen: true})
           const toggleButton = getToggleButton()
           const keyDownEvent = createEvent.keyDown(toggleButton, {key: 'End'})
 
           fireEvent(toggleButton, keyDownEvent)
 
           expect(keyDownEvent.defaultPrevented).toBe(true)
+        })
+
+        test('does not prevent the default event behavior with the menu closed', () => {
+          renderSelect()
+          const toggleButton = getToggleButton()
+          const keyDownEvent = createEvent.keyDown(toggleButton, {key: 'End'})
+
+          fireEvent(toggleButton, keyDownEvent)
+
+          expect(keyDownEvent.defaultPrevented).toBe(false)
         })
 
         test('highlights previous non-disabled option', async () => {
@@ -1486,15 +1491,13 @@ describe('getToggleButtonProps', () => {
       })
 
       describe('home', () => {
-        test('opens the menu and highlights the first option', async () => {
+        test('does not open the menu or highlight any option when closed', async () => {
           const {user} = renderSelect()
 
           await keyDownOnToggleButton(user, '{Home}')
 
-          expect(getToggleButton()).toHaveAttribute(
-            'aria-activedescendant',
-            defaultIds.getItemId(0),
-          )
+          expect(getToggleButton()).toHaveAttribute('aria-activedescendant', '')
+          expect(getItems()).toHaveLength(0)
         })
 
         test('highlights the first option', async () => {
@@ -1511,14 +1514,24 @@ describe('getToggleButtonProps', () => {
           )
         })
 
-        test('prevents the default event behavior', () => {
-          renderSelect()
+        test('prevents the default event behavior only with the menu open', () => {
+          renderSelect({isOpen: true})
           const toggleButton = getToggleButton()
           const keyDownEvent = createEvent.keyDown(toggleButton, {key: 'Home'})
 
           fireEvent(toggleButton, keyDownEvent)
 
           expect(keyDownEvent.defaultPrevented).toBe(true)
+        })
+
+        test('does not prevent the default event behavior with the menu closed', () => {
+          renderSelect()
+          const toggleButton = getToggleButton()
+          const keyDownEvent = createEvent.keyDown(toggleButton, {key: 'Home'})
+
+          fireEvent(toggleButton, keyDownEvent)
+
+          expect(keyDownEvent.defaultPrevented).toBe(false)
         })
 
         test('highlights next non-disabled option', async () => {
@@ -1584,6 +1597,30 @@ describe('getToggleButtonProps', () => {
           expect(getItems()).toHaveLength(0)
           expect(toggleButton).toHaveTextContent(items[initialHighlightedIndex])
           expect(toggleButton).toHaveFocus()
+        })
+
+        test('while IME composing will not select highlighted item', async () => {
+          const initialHighlightedIndex = 2
+          const {user} = renderSelect({
+            initialIsOpen: true,
+            initialHighlightedIndex,
+          })
+          const toggleButton = getToggleButton()
+
+          fireEvent.keyDown(toggleButton, {key: 'Enter', keyCode: 229})
+
+          expect(toggleButton).toHaveTextContent('Elements')
+          expect(getItems()).toHaveLength(items.length)
+          expect(toggleButton).toHaveAttribute(
+            'aria-activedescendant',
+            defaultIds.getItemId(initialHighlightedIndex),
+          )
+
+          await keyDownOnToggleButton(user, '{Enter}')
+
+          expect(toggleButton).toHaveTextContent(items[initialHighlightedIndex])
+          expect(getItems()).toHaveLength(0)
+          expect(toggleButton).toHaveAttribute('aria-activedescendant', '')
         })
 
         test('selects the highlighted item and resets to user defaults', async () => {

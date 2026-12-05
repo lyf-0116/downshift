@@ -20,6 +20,7 @@ import {
   useGetterPropsCalledChecker,
   dropdownDefaultProps,
   useScrollIntoView,
+  createDropdownKeyDownHandlers,
 } from '../utils'
 import {type GetPropsCommonOptions} from '../../downshift.types'
 import {getInitialState, useControlledReducer, propTypes} from './utils'
@@ -165,90 +166,24 @@ function useCombobox<Item>(
 
   /* Event handler functions */
   const inputKeyDownHandlers = useMemo(
-    () => ({
-      ArrowDown(event: KeyboardEvent) {
-        event.preventDefault()
-        dispatch({
-          type: stateChangeTypes.InputKeyDownArrowDown,
-          altKey: event.altKey,
-        })
-      },
-      ArrowUp(event: KeyboardEvent) {
-        event.preventDefault()
-        dispatch({
-          type: stateChangeTypes.InputKeyDownArrowUp,
-          altKey: event.altKey,
-        })
-      },
-      Home(event: KeyboardEvent) {
-        if (!stateRef.current.isOpen) {
-          return
-        }
-
-        event.preventDefault()
-        dispatch({
-          type: stateChangeTypes.InputKeyDownHome,
-        })
-      },
-      End(event: KeyboardEvent) {
-        if (!stateRef.current.isOpen) {
-          return
-        }
-
-        event.preventDefault()
-        dispatch({
-          type: stateChangeTypes.InputKeyDownEnd,
-        })
-      },
-      Escape(event: KeyboardEvent) {
-        const latestState = stateRef.current
-        if (
-          latestState.isOpen ||
-          latestState.inputValue ||
-          latestState.selectedItem ||
-          latestState.highlightedIndex > -1
-        ) {
-          event.preventDefault()
-
-          dispatch({
-            type: stateChangeTypes.InputKeyDownEscape,
-          })
-        }
-      },
-      Enter(event: KeyboardEvent) {
-        const latestState = stateRef.current
-        // if closed or no highlighted index, do nothing.
-        if (
-          !latestState.isOpen ||
-          event.which === 229 // if IME composing, wait for next Enter keydown event.
-        ) {
-          return
-        }
-
-        event.preventDefault()
-        dispatch({
-          type: stateChangeTypes.InputKeyDownEnter,
-        })
-      },
-      PageUp(event: KeyboardEvent) {
-        if (stateRef.current.isOpen) {
-          event.preventDefault()
-
-          dispatch({
-            type: stateChangeTypes.InputKeyDownPageUp,
-          })
-        }
-      },
-      PageDown(event: KeyboardEvent) {
-        if (stateRef.current.isOpen) {
-          event.preventDefault()
-
-          dispatch({
-            type: stateChangeTypes.InputKeyDownPageDown,
-          })
-        }
-      },
-    }),
+    () =>
+      createDropdownKeyDownHandlers({
+        dispatch: dispatch as (action: {
+          type: string
+          altKey?: boolean
+        }) => void,
+        stateRef,
+        changeTypes: {
+          arrowDown: stateChangeTypes.InputKeyDownArrowDown,
+          arrowUp: stateChangeTypes.InputKeyDownArrowUp,
+          home: stateChangeTypes.InputKeyDownHome,
+          end: stateChangeTypes.InputKeyDownEnd,
+          escape: stateChangeTypes.InputKeyDownEscape,
+          enter: stateChangeTypes.InputKeyDownEnter,
+          pageUp: stateChangeTypes.InputKeyDownPageUp,
+          pageDown: stateChangeTypes.InputKeyDownPageDown,
+        },
+      }),
     [dispatch, stateRef],
   )
 
@@ -448,9 +383,9 @@ function useCombobox<Item>(
 
       const inputHandleKeyDown = (event: KeyboardEvent) => {
         const key = normalizeArrowKey(event)
-        if (key && key in inputKeyDownHandlers) {
-          const validKey = key as keyof typeof inputKeyDownHandlers
-          inputKeyDownHandlers[validKey](event)
+        const keyDownHandler = key ? inputKeyDownHandlers[key] : undefined
+        if (keyDownHandler) {
+          keyDownHandler(event)
         }
       }
       const inputHandleChange = (

@@ -1,10 +1,10 @@
-import {getHighlightedIndex, getNonDisabledIndex} from '../../utils'
 import {
   getDefaultValue,
   dropdownDefaultStateValues,
   getDefaultHighlightedIndex,
   getChangesOnSelection,
-  getHighlightedIndexOnOpen,
+  getDropdownNavigationChanges,
+  DropdownNavigationKey,
 } from '../utils'
 import commonReducer from '../utils/reducer'
 
@@ -16,6 +16,16 @@ import {
   UseSelectState,
 } from './index.types'
 
+const navigationKeyByActionType: Record<string, DropdownNavigationKey> = {
+  [stateChangeTypes.ToggleButtonKeyDownArrowDown]: 'ArrowDown',
+  [stateChangeTypes.ToggleButtonKeyDownArrowUp]: 'ArrowUp',
+  [stateChangeTypes.ToggleButtonKeyDownHome]: 'Home',
+  [stateChangeTypes.ToggleButtonKeyDownEnd]: 'End',
+  [stateChangeTypes.ToggleButtonKeyDownPageUp]: 'PageUp',
+  [stateChangeTypes.ToggleButtonKeyDownPageDown]: 'PageDown',
+  [stateChangeTypes.ToggleButtonKeyDownEscape]: 'Escape',
+}
+
 /* eslint-disable complexity */
 export default function downshiftSelectReducer<Item>(
   state: UseSelectState<Item>,
@@ -25,6 +35,21 @@ export default function downshiftSelectReducer<Item>(
 ): UseSelectState<Item> {
   const {type, props} = action
   let changes: Partial<UseSelectState<Item>>
+
+  // keyboard navigation keys share one state transition across dropdowns.
+  const navigationKey = navigationKeyByActionType[type]
+  if (navigationKey) {
+    return {
+      ...state,
+      ...getDropdownNavigationChanges(
+        state,
+        props,
+        navigationKey,
+        'altKey' in action ? Boolean(action.altKey) : false,
+        false,
+      ),
+    }
+  }
 
   switch (type) {
     case stateChangeTypes.ItemClick:
@@ -69,73 +94,6 @@ export default function downshiftSelectReducer<Item>(
       }
 
       break
-    case stateChangeTypes.ToggleButtonKeyDownArrowDown:
-      {
-        const altKey = action.altKey
-        const highlightedIndex = state.isOpen
-          ? getHighlightedIndex(
-              state.highlightedIndex,
-              1,
-              props.items,
-              props.isItemDisabled,
-            )
-          : altKey && state.selectedItem == null
-            ? -1
-            : getHighlightedIndexOnOpen(
-                props.items,
-                props.initialHighlightedIndex,
-                props.defaultHighlightedIndex,
-                props.isItemDisabled,
-                props.itemToKey,
-                state.selectedItem,
-                state.highlightedIndex,
-                1,
-              )
-        changes = {
-          highlightedIndex,
-          isOpen: true,
-        }
-      }
-
-      break
-    case stateChangeTypes.ToggleButtonKeyDownArrowUp:
-      {
-        const altKey = action.altKey
-        if (state.isOpen && altKey) {
-          changes = getChangesOnSelection(
-            props.items,
-            props.itemToString,
-            props.defaultIsOpen,
-            props.defaultHighlightedIndex,
-            state.highlightedIndex,
-            false,
-          )
-        } else {
-          const highlightedIndex = state.isOpen
-            ? getHighlightedIndex(
-                state.highlightedIndex,
-                -1,
-                props.items,
-                props.isItemDisabled,
-              )
-            : getHighlightedIndexOnOpen(
-                props.items,
-                props.initialHighlightedIndex,
-                props.defaultHighlightedIndex,
-                props.isItemDisabled,
-                props.itemToKey,
-                state.selectedItem,
-                state.highlightedIndex,
-                -1,
-              )
-          changes = {
-            highlightedIndex,
-            isOpen: true,
-          }
-        }
-      }
-
-      break
     // only triggered when menu is open.
     case stateChangeTypes.ToggleButtonKeyDownEnter:
     case stateChangeTypes.ToggleButtonKeyDownSpaceButton:
@@ -147,57 +105,6 @@ export default function downshiftSelectReducer<Item>(
         state.highlightedIndex,
         false,
       )
-
-      break
-    case stateChangeTypes.ToggleButtonKeyDownHome:
-      changes = {
-        highlightedIndex: getNonDisabledIndex(
-          0,
-          false,
-          props.items,
-          props.isItemDisabled,
-        ),
-        isOpen: true,
-      }
-
-      break
-    case stateChangeTypes.ToggleButtonKeyDownEnd:
-      changes = {
-        highlightedIndex: getNonDisabledIndex(
-          props.items.length - 1,
-          true,
-          props.items,
-          props.isItemDisabled,
-        ),
-        isOpen: true,
-      }
-
-      break
-    case stateChangeTypes.ToggleButtonKeyDownPageUp:
-      changes = {
-        highlightedIndex: getHighlightedIndex(
-          state.highlightedIndex,
-          -10,
-          props.items,
-          props.isItemDisabled,
-        ),
-      }
-      break
-    case stateChangeTypes.ToggleButtonKeyDownPageDown:
-      changes = {
-        highlightedIndex: getHighlightedIndex(
-          state.highlightedIndex,
-          10,
-          props.items,
-          props.isItemDisabled,
-        ),
-      }
-      break
-    case stateChangeTypes.ToggleButtonKeyDownEscape:
-      changes = {
-        isOpen: false,
-        highlightedIndex: -1,
-      }
 
       break
     case stateChangeTypes.ToggleButtonBlur:

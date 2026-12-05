@@ -1,10 +1,11 @@
-import {getHighlightedIndex, getNonDisabledIndex} from '../../utils'
 import {
   getDefaultValue,
   dropdownDefaultStateValues,
   getDefaultHighlightedIndex,
   getChangesOnSelection,
   getHighlightedIndexOnOpen,
+  getDropdownNavigationChanges,
+  DropdownNavigationKey,
 } from '../utils'
 import commonReducer from '../utils/reducer'
 import * as stateChangeTypes from './stateChangeTypes'
@@ -13,6 +14,16 @@ import {
   UseComboboxReducerAction,
   UseComboboxState,
 } from './index.types'
+
+const navigationKeyByActionType: Record<string, DropdownNavigationKey> = {
+  [stateChangeTypes.InputKeyDownArrowDown]: 'ArrowDown',
+  [stateChangeTypes.InputKeyDownArrowUp]: 'ArrowUp',
+  [stateChangeTypes.InputKeyDownHome]: 'Home',
+  [stateChangeTypes.InputKeyDownEnd]: 'End',
+  [stateChangeTypes.InputKeyDownPageUp]: 'PageUp',
+  [stateChangeTypes.InputKeyDownPageDown]: 'PageDown',
+  [stateChangeTypes.InputKeyDownEscape]: 'Escape',
+}
 
 /* eslint-disable complexity */
 export default function downshiftUseComboboxReducer<Item>(
@@ -23,6 +34,21 @@ export default function downshiftUseComboboxReducer<Item>(
 ): UseComboboxState<Item> {
   const {type, props} = action
   let changes: Partial<UseComboboxState<Item>>
+
+  // keyboard navigation keys share one state transition across dropdowns.
+  const navigationKey = navigationKeyByActionType[type]
+  if (navigationKey) {
+    return {
+      ...state,
+      ...getDropdownNavigationChanges(
+        state,
+        props,
+        navigationKey,
+        'altKey' in action ? Boolean(action.altKey) : false,
+        true,
+      ),
+    }
+  }
 
   switch (type) {
     case stateChangeTypes.ItemClick:
@@ -41,74 +67,6 @@ export default function downshiftUseComboboxReducer<Item>(
       }
 
       break
-    case stateChangeTypes.InputKeyDownArrowDown:
-      if (state.isOpen) {
-        changes = {
-          highlightedIndex: getHighlightedIndex(
-            state.highlightedIndex,
-            1,
-            props.items,
-            props.isItemDisabled,
-            true,
-          ),
-        }
-      } else {
-        changes = {
-          highlightedIndex:
-            action.altKey && state.selectedItem == null
-              ? -1
-              : getHighlightedIndexOnOpen(
-                  props.items,
-                  props.initialHighlightedIndex,
-                  props.defaultHighlightedIndex,
-                  props.isItemDisabled,
-                  props.itemToKey,
-                  state.selectedItem,
-                  state.highlightedIndex,
-                  1,
-                ),
-          isOpen: props.items.length >= 0,
-        }
-      }
-      break
-    case stateChangeTypes.InputKeyDownArrowUp:
-      if (state.isOpen) {
-        if (action.altKey) {
-          changes = getChangesOnSelection(
-            props.items,
-            props.itemToString,
-            props.defaultIsOpen,
-            props.defaultHighlightedIndex,
-            state.highlightedIndex,
-            true,
-          )
-        } else {
-          changes = {
-            highlightedIndex: getHighlightedIndex(
-              state.highlightedIndex,
-              -1,
-              props.items,
-              props.isItemDisabled,
-              true,
-            ),
-          }
-        }
-      } else {
-        changes = {
-          highlightedIndex: getHighlightedIndexOnOpen(
-            props.items,
-            props.initialHighlightedIndex,
-            props.defaultHighlightedIndex,
-            props.isItemDisabled,
-            props.itemToKey,
-            state.selectedItem,
-            state.highlightedIndex,
-            -1,
-          ),
-          isOpen: props.items.length >= 0,
-        }
-      }
-      break
     case stateChangeTypes.InputKeyDownEnter:
       changes = getChangesOnSelection(
         props.items,
@@ -119,58 +77,6 @@ export default function downshiftUseComboboxReducer<Item>(
         true,
       )
 
-      break
-    case stateChangeTypes.InputKeyDownEscape:
-      changes = {
-        isOpen: false,
-        highlightedIndex: -1,
-        ...(!state.isOpen && {
-          selectedItem: null,
-          inputValue: '',
-        }),
-      }
-      break
-    case stateChangeTypes.InputKeyDownPageUp:
-      changes = {
-        highlightedIndex: getHighlightedIndex(
-          state.highlightedIndex,
-          -10,
-          props.items,
-          props.isItemDisabled,
-          true,
-        ),
-      }
-      break
-    case stateChangeTypes.InputKeyDownPageDown:
-      changes = {
-        highlightedIndex: getHighlightedIndex(
-          state.highlightedIndex,
-          10,
-          props.items,
-          props.isItemDisabled,
-          true,
-        ),
-      }
-      break
-    case stateChangeTypes.InputKeyDownHome:
-      changes = {
-        highlightedIndex: getNonDisabledIndex(
-          0,
-          false,
-          props.items,
-          props.isItemDisabled,
-        ),
-      }
-      break
-    case stateChangeTypes.InputKeyDownEnd:
-      changes = {
-        highlightedIndex: getNonDisabledIndex(
-          props.items.length - 1,
-          true,
-          props.items,
-          props.isItemDisabled,
-        ),
-      }
       break
     case stateChangeTypes.InputBlur:
       changes = {
