@@ -91,6 +91,26 @@ describe('props', () => {
         defaultIds.getItemId(1),
       )
     })
+
+    test('keeps highlightedIndex within bounds when items get fewer', () => {
+      const {rerender} = renderSelect({
+        initialIsOpen: true,
+        initialHighlightedIndex: items.length - 1,
+      })
+
+      expect(getToggleButton()).toHaveAttribute(
+        'aria-activedescendant',
+        defaultIds.getItemId(items.length - 1),
+      )
+
+      const fewerItems = items.slice(0, 2)
+      rerender({items: fewerItems, initialIsOpen: true})
+
+      expect(getToggleButton()).toHaveAttribute(
+        'aria-activedescendant',
+        defaultIds.getItemId(fewerItems.length - 1),
+      )
+    })
   })
 
   describe('getA11yStatusMessage', () => {

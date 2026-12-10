@@ -96,6 +96,73 @@ describe('props', () => {
 
       expect(getInput()).toHaveValue('aaa')
     })
+
+    test('keeps highlightedIndex within bounds when items get fewer', () => {
+      const {rerender} = renderCombobox({
+        initialIsOpen: true,
+        initialHighlightedIndex: items.length - 1,
+      })
+      const input = getInput()
+
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        defaultIds.getItemId(items.length - 1),
+      )
+
+      const fewerItems = items.slice(0, 2)
+      rerender({items: fewerItems, initialIsOpen: true})
+
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        defaultIds.getItemId(fewerItems.length - 1),
+      )
+    })
+
+    test('clears the active descendant when items become empty', () => {
+      const {rerender} = renderCombobox({
+        initialIsOpen: true,
+        initialHighlightedIndex: items.length - 1,
+      })
+      const input = getInput()
+
+      rerender({items: [], initialIsOpen: true})
+
+      expect(input).toHaveAttribute('aria-activedescendant', '')
+    })
+
+    test('does not normalize a controlled highlightedIndex when items get fewer', () => {
+      renderCombobox({
+        isOpen: true,
+        highlightedIndex: 5,
+        items: items.slice(0, 2),
+      })
+
+      expect(getInput()).toHaveAttribute(
+        'aria-activedescendant',
+        defaultIds.getItemId(5),
+      )
+    })
+
+    test('Enter selects the bounded highlighted row after the list shrinks', async () => {
+      const {user, rerender} = renderCombobox({
+        initialIsOpen: true,
+        initialHighlightedIndex: items.length - 1,
+      })
+      const input = getInput()
+
+      const fewerItems = items.slice(0, 2)
+      rerender({items: fewerItems, initialIsOpen: true})
+
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        defaultIds.getItemId(fewerItems.length - 1),
+      )
+
+      await keyDownOnInput(user, '{Enter}')
+
+      expect(input).toHaveValue(fewerItems[fewerItems.length - 1])
+      expect(getItems()).toHaveLength(0)
+    })
   })
 
   describe('itemToKey', () => {
